@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skyjumper Calendar · add/edit/delete</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #f8f9fc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .app {
+      max-width: 1400px;
+      width: 100%;
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.05);
+      padding: 24px;
+    }
+    h2 {
+      font-weight: 500;
+      font-size: 1.7rem;
+      letter-spacing: -0.3px;
+      color: #1a2639;
+      margin-bottom: 20px;
+    }
+    .calendar-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+    .calendar-grid-container {
+      flex: 2;
+      min-width: 550px;
+    }
+    .month-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .month-nav {
+      display: flex;
+      gap: 8px;
+    }
+    .month-nav button {
+      background: white;
+      border: 1px solid #d0d9e8;
+      border-radius: 40px;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #1e2f4a;
+      cursor: pointer;
+      transition: 0.1s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .month-nav button:hover {
+      background: #f0f4fe;
+      border-color: #7f9bc2;
+    }
+    .month-title {
+      font-size: 1.5rem;
+      font-weight: 450;
+      color: #1e2f4a;
+    }
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-weight: 500;
+      color: #4b5563;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .day-cell {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 8px;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      transition: background 0.1s;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .day-cell:hover {
+      background-color: #f1f5f9;
+      border-color: #b9c7da;
+    }
+    .day-cell.empty {
+      background: #f9fafc;
+      border: 1px solid #edf2f7;
+      cursor: default;
+    }
+    .day-cell.empty:hover {
+      background: #f9fafc;
+      border-color: #edf2f7;
+    }
+    .day-number {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #1e293b;
+    }
+    .badge {
+      background-color: #3b82f6;
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 40px;
+      margin-top: 6px;
+      align-self: flex-end;
+    }
+    .details-panel {
+      flex: 1;
+      min-width: 340px;
+      background: #ffffff;
+      border-radius: 24px;
+      border: 1px solid #eef2f6;
+      padding: 20px 18px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.02);
+      height: fit-content;
+      max-height: 700px;
+      overflow-y: auto;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e6edf5;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .panel-title {
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: #0b1e33;
+    }
+    .add-btn {
+      background: #e6f0ff;
+      border: none;
+      border-radius: 30px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #1e4f8a;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+    .add-btn:hover {
+      background: #cddfff;
+    }
+    .booking-item {
+      background: #fafcff;
+      border-radius: 18px;
+      padding: 18px 16px 12px 16px;
+      margin-bottom: 18px;
+      border: 1px solid #e9ecf2;
+      font-size: 0.9rem;
+      position: relative;
+    }
+    .booking-item strong {
+      font-weight: 600;
+      color: #1e2b3c;
+      display: inline-block;
+      min-width: 120px;
+    }
+    .booking-row {
+      display: flex;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+      line-height: 1.5;
+      border-bottom: 1px dashed #f0f3f8;
+      padding: 3px 0;
+    }
+    .booking-row:last-child {
+      border-bottom: none;
+    }
+    .booking-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+    .booking-actions button {
+      background: none;
+      border: none;
+      color: #4f6f9f;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 30px;
+      transition: 0.1s;
+    }
+    .booking-actions .edit-btn {
+      background: #e8f0fe;
+      color: #1e4f8a;
+    }
+    .booking-actions .delete-btn {
+      background: #ffe8e8;
+      color: #b13e3e;
+    }
+    .booking-actions .edit-btn:hover {
+      background: #cddfff;
+    }
+    .booking-actions .delete-btn:hover {
+      background: #ffcece;
+    }
+    .no-bookings {
+      color: #6f7e95;
+      font-style: italic;
+      padding: 18px;
+      text-align: center;
+      background: #f8fafd;
+      border-radius: 30px;
+    }
+    .booking-form {
+      background: #f5f9ff;
+      border-radius: 20px;
+      padding: 18px;
+      margin-top: 16px;
+    }
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 12px;
+    }
+    .form-row label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #2b3d5c;
+      margin-bottom: 3px;
+    }
+    .form-row input {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      background: white;
+    }
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+    .form-actions button {
+      border: none;
+      border-radius: 40px;
+      padding: 8px 18px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .form-actions .save {
+      background: #1e4f8a;
+      color: white;
+    }
+    .form-actions .cancel {
+      background: transparent;
+      border: 1px solid #9aaec9;
+      color: #1e2f4a;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h2>🎈 Skyjumper Calendar · full control</h2>
+  <div class="calendar-wrapper">
+    <div class="calendar-grid-container">
+      <div class="month-header">
+        <span class="month-title" id="monthDisplay">March 2026</span>
+        <div class="month-nav">
+          <button id="prevMonthBtn">← Prev</button>
+          <button id="nextMonthBtn">Next →</button>
+        </div>
+      </div>
+      <div class="weekdays">
+        <span>sun</span><span>mon</span><span>tue</span><span>wed</span><span>thu</span><span>fri</span><span>sat</span>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="details-panel" id="detailsPanel">
+      <div class="panel-header">
+        <span class="panel-title">📋 booking details</span>
+        <button class="add-btn" id="showAddFormBtn">+ add booking</button>
+      </div>
+      <div id="bookingList">click any date to view bookings</div>
+      <div id="addFormContainer" style="display: none;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const STORAGE_KEY = 'party_bookings';
+
+    function generateId() {
+      return 'b_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    // ---------- hardcoded sample bookings for 2026 ----------
+    const hardcodedSample = [
+      { "ENQUIRY HANDLER": "Laura Bennett", "DATE": "2026-03-05", "HOST NAME": "Miller family", "Package": "Deluxe", "Mobile no.": "0412 555 781", "CHILD NAME": "Sophie", "JUMPER": "3", "NON JUMPER": "5", "PARTY HALL": "Sunset room", "STARTS": "10:30", "SERVE": "11:15", "END": "13:30", "ADVANCE": "$150", "FOOD": "pizza & nuggets" },
+      { "ENQUIRY HANDLER": "Mark Chen", "DATE": "2026-03-12", "HOST NAME": "Singh family", "Package": "Standard", "Mobile no.": "0433 987 123", "CHILD NAME": "Aarav", "JUMPER": "4", "NON JUMPER": "2", "PARTY HALL": "Garden hall", "STARTS": "14:00", "SERVE": "15:00", "END": "17:00", "ADVANCE": "$75", "FOOD": "sandwiches" },
+      { "ENQUIRY HANDLER": "Nina Ross", "DATE": "2026-03-18", "HOST NAME": "Thompson", "Package": "Premium", "Mobile no.": "0455 321 654", "CHILD NAME": "Liam", "JUMPER": "6", "NON JUMPER": "4", "PARTY HALL": "Main hall", "STARTS": "12:00", "SERVE": "12:45", "END": "15:00", "ADVANCE": "$250", "FOOD": "hot dogs & chips" },
+      { "ENQUIRY HANDLER": "Rita Garcia", "DATE": "2026-03-18", "HOST NAME": "Cooper", "Package": "Silver", "Mobile no.": "0477 888 999", "CHILD NAME": "Mia", "JUMPER": "2", "NON JUMPER": "3", "PARTY HALL": "Blue room", "STARTS": "15:30", "SERVE": "16:15", "END": "18:30", "ADVANCE": "$120", "FOOD": "fruit & wraps" },
+      { "ENQUIRY HANDLER": "James Wu", "DATE": "2026-03-24", "HOST NAME": "Patel", "Package": "Gold", "Mobile no.": "0499 777 333", "CHILD NAME": "Ishaan", "JUMPER": "5", "NON JUMPER": "3", "PARTY HALL": "Terrace", "STARTS": "11:00", "SERVE": "12:00", "END": "14:30", "ADVANCE": "$200", "FOOD": "noodles & cake" }
+    ];
+
+    // load from localStorage or use hardcoded 2026 samples
+    let bookings = [];
+    function loadBookings() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      let raw = [];
+      if (stored) {
+        try { raw = JSON.parse(stored); } catch { raw = []; }
+      }
+      if (!raw || raw.length === 0) {
+        raw = hardcodedSample;
+      }
+      // ensure each booking has an id
+      bookings = raw.map(b => {
+        if (!b.id) b.id = generateId();
+        return b;
+      });
+    }
+    function saveBookings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+    }
+    loadBookings();
+
+    // ---------- set initial year to 2026 (month stays current) ----------
+    let currentDate = new Date();
+    // Override year to 2026, keep current month and day (but day is unused)
+    currentDate.setFullYear(2026);
+    let currentYear = currentDate.getFullYear(); // 2026
+    let currentMonth = currentDate.getMonth();   // actual current month (0-11)
+
+    // DOM elements
+    const monthDisplay = document.getElementById('monthDisplay');
+    const calendarGrid = document.getElementById('calendarGrid');
+    const bookingListDiv = document.getElementById('bookingList');
+    const addFormContainer = document.getElementById('addFormContainer');
+    const showAddFormBtn = document.getElementById('showAddFormBtn');
+
+    let selectedDate = null;
+
+    function formatDate(year, month, day) {
+      return `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    }
+
+    function renderCalendar() {
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      monthDisplay.innerText = `${monthNames[currentMonth]} ${currentYear}`;
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+      let gridHtml = '';
+      let cellIndex = 0;
+      for (let row = 0; row < 6; row++) {
+        for (let col = 0; col < 7; col++) {
+          const cellDay = cellIndex - firstDay + 1;
+          const isValid = cellDay >= 1 && cellDay <= daysInMonth;
+          const dateStr = isValid ? formatDate(currentYear, currentMonth, cellDay) : '';
+
+          let badgeCount = 0;
+          if (isValid) {
+            badgeCount = bookings.filter(b => b.DATE === dateStr).length;
+          }
+
+          let cellClass = 'day-cell';
+          if (!isValid) cellClass += ' empty';
+          const dataAttr = isValid ? ` data-date="${dateStr}"` : '';
+
+          let content = '';
+          if (isValid) {
+            content += `<span class="day-number">${cellDay}</span>`;
+            if (badgeCount > 0) {
+              content += `<span class="badge">${badgeCount} ${badgeCount > 1 ? 'bookings' : 'booking'}</span>`;
+            } else {
+              content += `<span style="opacity:0;">.</span>`;
+            }
+          } else {
+            const neighbourDay = cellDay < 1 ? new Date(currentYear, currentMonth, 0).getDate() + cellDay : cellDay - daysInMonth;
+            content += `<span class="day-number" style="opacity:0.2;">${neighbourDay}</span>`;
+          }
+
+          gridHtml += `<div class="${cellClass}"${dataAttr}>${content}</div>`;
+          cellIndex++;
+        }
+      }
+
+      calendarGrid.innerHTML = gridHtml;
+
+      document.querySelectorAll('.day-cell[data-date]').forEach(cell => {
+        cell.addEventListener('click', (e) => {
+          const date = cell.dataset.date;
+          selectedDate = date;
+          showBookingsForDate(date);
+        });
+      });
+    }
+
+    function showBookingsForDate(dateStr) {
+      selectedDate = dateStr;
+      const dayBookings = bookings.filter(b => b.DATE === dateStr);
+      const [y, m, d] = dateStr.split('-');
+      const formatted = `${d}/${m}/${y}`;
+
+      let html = `<div style="margin-bottom: 16px; font-weight:500;">📅 ${formatted} · ${dayBookings.length} booking${dayBookings.length!==1?'s':''}</div>`;
+
+      if (dayBookings.length === 0) {
+        html += `<div class="no-bookings">✨ no bookings for this day</div>`;
+      } else {
+        dayBookings.forEach(b => {
+          html += `<div class="booking-item" data-booking-id="${b.id}">`;
+          const fields = [
+            "ENQUIRY HANDLER", "DATE", "HOST NAME", "Package", "Mobile no.",
+            "CHILD NAME", "JUMPER", "NON JUMPER", "PARTY HALL", "STARTS",
+            "SERVE", "END", "ADVANCE", "FOOD"
+          ];
+          fields.forEach(f => {
+            let value = b[f] || '—';
+            html += `<div class="booking-row"><strong>${f}:</strong> ${value}</div>`;
+          });
+          html += `<div class="booking-actions">
+            <button class="edit-btn" data-id="${b.id}">✎ edit</button>
+            <button class="delete-btn" data-id="${b.id}">🗑 delete</button>
+          </div>`;
+          html += `</div>`;
+        });
+      }
+
+      addFormContainer.style.display = 'none';
+      addFormContainer.innerHTML = '';
+      bookingListDiv.innerHTML = html;
+
+      document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          openBookingForm(id);
+        });
+      });
+      document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          if (confirm('Delete this booking?')) {
+            bookings = bookings.filter(b => b.id !== id);
+            saveBookings();
+            renderCalendar();
+            if (selectedDate) showBookingsForDate(selectedDate);
+          }
+        });
+      });
+    }
+
+    function openBookingForm(bookingId = null) {
+      if (!bookingId && !selectedDate) {
+        selectedDate = formatDate(currentYear, currentMonth, 1);
+      }
+
+      let booking = null;
+      if (bookingId) {
+        booking = bookings.find(b => b.id === bookingId);
+        if (!booking) return;
+      }
+
+      const dateValue = booking ? booking.DATE : (selectedDate || formatDate(currentYear, currentMonth, 1));
+      const handlerVal = booking ? booking["ENQUIRY HANDLER"] : "New Handler";
+      const hostVal = booking ? booking["HOST NAME"] : "Example";
+      const pkgVal = booking ? booking["Package"] : "Standard";
+      const mobileVal = booking ? booking["Mobile no."] : "0400 000 000";
+      const childVal = booking ? booking["CHILD NAME"] : "Alex";
+      const jumperVal = booking ? booking["JUMPER"] : "2";
+      const nonJumperVal = booking ? booking["NON JUMPER"] : "3";
+      const hallVal = booking ? booking["PARTY HALL"] : "Main";
+      const startsVal = booking ? booking["STARTS"] : "10:00";
+      const serveVal = booking ? booking["SERVE"] : "11:00";
+      const endVal = booking ? booking["END"] : "13:00";
+      const advanceVal = booking ? booking["ADVANCE"] : "$50";
+      const foodVal = booking ? booking["FOOD"] : "snacks";
+
+      const formHtml = `
+        <div class="booking-form">
+          <h4 style="margin-bottom:12px; font-weight:500;">${bookingId ? '✎ edit booking' : '➕ new booking'}</h4>
+          <div class="form-row">
+            <label>ENQUIRY HANDLER</label><input type="text" id="fldEnquiry" value="${handlerVal.replace(/"/g, '&quot;')}" />
+          </div>
+          <div class="form-row">
+            <label>DATE (YYYY-MM-DD)</label><input type="text" id="fldDate" value="${dateValue}" />
+          </div>
+          <div class="form-row"><label>HOST NAME</label><input type="text" id="fldHost" value="${hostVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>Package</label><input type="text" id="fldPackage" value="${pkgVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>Mobile no.</label><input type="text" id="fldMobile" value="${mobileVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>CHILD NAME</label><input type="text" id="fldChild" value="${childVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>JUMPER</label><input type="text" id="fldJumper" value="${jumperVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>NON JUMPER</label><input type="text" id="fldNonJumper" value="${nonJumperVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>PARTY HALL</label><input type="text" id="fldHall" value="${hallVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>STARTS</label><input type="text" id="fldStarts" value="${startsVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>SERVE</label><input type="text" id="fldServe" value="${serveVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>END</label><input type="text" id="fldEnd" value="${endVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>ADVANCE</label><input type="text" id="fldAdvance" value="${advanceVal.replace(/"/g, '&quot;')}" /></div>
+          <div class="form-row"><label>FOOD</label><input type="text" id="fldFood" value="${foodVal.replace(/"/g, '&quot;')}" /></div>
+
+          ${bookingId ? `<input type="hidden" id="editingId" value="${bookingId}" />` : ''}
+
+          <div class="form-actions">
+            <button class="cancel" id="cancelFormBtn">cancel</button>
+            <button class="save" id="saveBookingBtn">save</button>
+          </div>
+        </div>
+      `;
+      addFormContainer.innerHTML = formHtml;
+      addFormContainer.style.display = 'block';
+      bookingListDiv.style.display = 'none';
+
+      document.getElementById('cancelFormBtn').addEventListener('click', () => {
+        addFormContainer.style.display = 'none';
+        addFormContainer.innerHTML = '';
+        bookingListDiv.style.display = 'block';
+        if (selectedDate) showBookingsForDate(selectedDate);
+      });
+
+      document.getElementById('saveBookingBtn').addEventListener('click', () => {
+        const newData = {
+          "ENQUIRY HANDLER": document.getElementById('fldEnquiry').value,
+          "DATE": document.getElementById('fldDate').value,
+          "HOST NAME": document.getElementById('fldHost').value,
+          "Package": document.getElementById('fldPackage').value,
+          "Mobile no.": document.getElementById('fldMobile').value,
+          "CHILD NAME": document.getElementById('fldChild').value,
+          "JUMPER": document.getElementById('fldJumper').value,
+          "NON JUMPER": document.getElementById('fldNonJumper').value,
+          "PARTY HALL": document.getElementById('fldHall').value,
+          "STARTS": document.getElementById('fldStarts').value,
+          "SERVE": document.getElementById('fldServe').value,
+          "END": document.getElementById('fldEnd').value,
+          "ADVANCE": document.getElementById('fldAdvance').value,
+          "FOOD": document.getElementById('fldFood').value
+        };
+        if (!newData.DATE) { alert('DATE is required'); return; }
+
+        const editingIdInput = document.getElementById('editingId');
+        if (editingIdInput) {
+          const id = editingIdInput.value;
+          const index = bookings.findIndex(b => b.id === id);
+          if (index !== -1) {
+            newData.id = id;
+            bookings[index] = newData;
+          } else {
+            newData.id = generateId();
+            bookings.push(newData);
+          }
+        } else {
+          newData.id = generateId();
+          bookings.push(newData);
+        }
+
+        saveBookings();
+        renderCalendar();
+        selectedDate = newData.DATE;
+        showBookingsForDate(selectedDate);
+
+        addFormContainer.style.display = 'none';
+        addFormContainer.innerHTML = '';
+        bookingListDiv.style.display = 'block';
+      });
+    }
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      if (currentMonth === 0) {
+        currentMonth = 11;
+        currentYear -= 1;
+      } else {
+        currentMonth -= 1;
+      }
+      renderCalendar();
+      if (selectedDate) {
+        const [y, m] = selectedDate.split('-');
+        if (parseInt(y) === currentYear && parseInt(m)-1 === currentMonth) {
+          // still in view
+        } else {
+          bookingListDiv.innerHTML = `<div class="no-bookings">← select a date</div>`;
+          selectedDate = null;
+        }
+      }
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      if (currentMonth === 11) {
+        currentMonth = 0;
+        currentYear += 1;
+      } else {
+        currentMonth += 1;
+      }
+      renderCalendar();
+      if (selectedDate) {
+        const [y, m] = selectedDate.split('-');
+        if (parseInt(y) === currentYear && parseInt(m)-1 === currentMonth) {
+          // ok
+        } else {
+          bookingListDiv.innerHTML = `<div class="no-bookings">← select a date</div>`;
+          selectedDate = null;
+        }
+      }
+    });
+
+    showAddFormBtn.addEventListener('click', () => {
+      openBookingForm();
+    });
+
+    renderCalendar();
+    if (bookings.length > 0) {
+      selectedDate = bookings[0].DATE;
+      showBookingsForDate(selectedDate);
+    } else {
+      bookingListDiv.innerHTML = `<div class="no-bookings">✨ no bookings yet. click +add to create one.</div>`;
+    }
+  })();
+</script>
+</body>
+</html>
